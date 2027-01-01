@@ -1,0 +1,31 @@
+name: service
+on:
+  push:
+    branches: [ci/all, ci/red]
+permissions:
+  contents: read
+jobs:
+  own:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun scripts/ci-bun-install.ts --frozen-lockfile
+      - run: git fetch --no-tags --depth=1 origin +refs/heads/master:refs/remotes/origin/master
+      - run: bun test test/missing-page-notice.test.ts test/forgotten-fact-history.test.ts --timeout=120000
+  verify:
+    if: github.ref_name == 'ci/all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun scripts/ci-bun-install.ts --frozen-lockfile
+      - run: git fetch --no-tags --depth=1 origin +refs/heads/master:refs/remotes/origin/master
+      - run: bun run typecheck
+      - run: bun run verify
